@@ -28,6 +28,9 @@ Initiates the transfer of data. Will callback to `func` when finished.
   - `timeout`: Amount of times to retry sending all data before terminating the transfer.
   - `interval`: Time in ticks between packets. Values above 12 or proportional to the data size perform best.
 
+## getUploadPercent()
+Gets the total upload progress of all active pings. Returns a value from 0 to 1.
+
 ## setSizeLimit(x)
 Sets the maximum limit in bytes a ping/packet can be before holding data in the queue.
   - `x`: Number of bytes each ping can be. Default is 1024.

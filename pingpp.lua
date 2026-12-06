@@ -1,4 +1,4 @@
-local api, registeredCallbacks, queue, sizeLimit = {}, {}, {}, 1024
+local api, registeredCallbacks, queue, sizeLimit, upload = {}, {}, {}, 1024, {0, 0}
 
 local function fnv(byteArray)
 	local buf, hash = data:createBuffer(), 0x811c9c5
@@ -61,6 +61,7 @@ function pings.send(byteArray)
 			end
 			local _byteArray = {string.byte(bytes, 1, -1)}
 			_sum = arraySum(_byteArray)
+			reg.channels[channel].sum = {_sum, sum}
 			if _sum == sum and not reg.channels[channel].closed then
 				if reg.cache then
 					if not reg.cache[hash] then reg.cache[hash] = {} end
@@ -91,6 +92,7 @@ function pings.sync(byteArray)
 		local cached = hash[tostring(sum)]
 		if cached then reg.callback({string.byte(cached.bytes, 1, -1)}) end
 	end
+	buf:close()
 end
 
 function api.register(id, callback, chunked, sticky)
@@ -134,6 +136,8 @@ end
 
 function api.setSizeLimit(x) sizeLimit = x end
 
+function api.getUploadPercent() return upload[1] / upload[2] end
+
 function events.tick()
 	if host:isHost() then
 		local payload, len = {}, 0
@@ -175,9 +179,14 @@ function events.tick()
 			buf:close()
 		end
 	end
+	upload = {0, 0}
 	for _, reg in pairs(registeredCallbacks) do
 		if reg.channels then
 			for i, channel in pairs(reg.channels) do
+				if not channel.closed then
+					local chp = channel.sum
+					upload[1], upload[2] = upload[1] + chp[1], upload[2] + chp[2]
+				end
 				channel.decay = channel.decay + 1
 				if channel.decay > 20 then reg.channels[i] = nil end
 			end

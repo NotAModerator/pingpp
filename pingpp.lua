@@ -51,18 +51,20 @@ function pings.send(byteArray)
 		local idx = buf:readUShort()
 		local chunk = buf:readByteArray(buf:read())
 		if reg.channels then
-			local _sum, bytes = 0, ""
-			if not reg.channels[channel] then reg.channels[channel] = {chunks = {}} end
-			reg.channels[channel].chunks[idx] = chunk
-			for _, v in pairs(reg.channels[channel].chunks) do bytes = bytes .. v end
+			if not reg.channels[channel] then reg.channels[channel] = {chunks = {}, sum = {0, sum}} end
+			if not reg.channels[channel].chunks[idx] then
+				reg.channels[channel].chunks[idx] = chunk
+				reg.channels[channel].sum[1] = reg.channels[channel].sum[1] + arraySum({string.byte(chunk, 1, -1)})
+			end
 			if reg.cache then
 				local cached = reg.cache[hash]
-				if cached and cached[tostring(sum)] then bytes = cached[tostring(sum)].bytes end
+				if cached and cached[tostring(sum)] then
+					bytes = cached[tostring(sum)].bytes
+				end
 			end
+			local bytes = table.concat({table.unpack(reg.channels[channel].chunks)})
 			local _byteArray = {string.byte(bytes, 1, -1)}
-			_sum = arraySum(_byteArray)
-			reg.channels[channel].sum = {_sum, sum}
-			if _sum == sum and not reg.channels[channel].closed then
+			if reg.channels[channel].sum[1] == sum and not reg.channels[channel].closed then
 				if reg.cache then
 					if not reg.cache[hash] then reg.cache[hash] = {} end
 					reg.cache[hash][tostring(sum)] = {
